@@ -6,6 +6,41 @@ Une application web installable (PWA), 100 % gratuite :
 - tes données restent **sur ton téléphone** (personne d'autre ne les voit) ;
 - chaque personne à qui tu partages le lien a **sa propre app vide**, avec ses propres données.
 
+## Comment marche Brique (à expliquer à tes utilisateurs)
+
+L'idée : **savoir chaque jour combien tu peux dépenser**, **voir où part ton argent**, et **mettre de côté pour ton rêve**.
+Ce guide est aussi dans l'app : **Profil › Comment marche l'app ?**
+
+### Une journée avec Brique
+
+1. **Le matin**, l'accueil affiche ton **budget du jour** : ce que tu peux dépenser aujourd'hui sans te mettre en difficulté.
+2. **Dans la journée**, tu notes **chaque dépense, même un bonbon**, avec le bouton *Ajouter une dépense*. Une note (« bonbon », « essence moto ») permet de voir plus tard ce que tu achètes le plus souvent.
+3. **Le soir** (dès 18 h), tu touches **Fermer la journée** : tu vérifies la liste, puis tu fermes. Ce qui reste de ton budget est **mis de côté pour ton rêve**.
+
+### Les mots de l'app
+
+| Dans l'app | Ce que ça veut dire |
+| --- | --- |
+| **Budget du jour** | L'argent que tu as, moins les charges fixes et la part de ton rêve, divisé par le nombre de jours jusqu'à ta prochaine rentrée d'argent. Touche le grand chiffre pour voir le calcul. |
+| **Argent reçu** (ancien « Revenu ») | Bouton à toucher quand tu reçois de l'argent : salaire, parents, bourse, client… Le budget du jour est recalculé. |
+| **Fermer la journée** (ancien « Rituel ») | Le geste du soir. Ce qui reste du budget du jour devient des briques pour ton rêve. Si tu as trop dépensé, rien n'est retiré : les jours suivants baissent un peu. La **flamme** compte les soirs où tu as fermé ta journée. |
+| **Chantier** | Ton rêve (moto, terrain, ordinateur…), dessiné comme un mur à construire. |
+| **Brique** | Une unité d'épargne, pour voir ton rêve grandir. Avec 1 brique = 200 F, mettre 1 000 F de côté = 5 briques. **C'est seulement une image** : ça ne change pas ton argent. La valeur se règle dans Profil (100, 200, 500 ou 1 000 F). |
+| **Ce que j'ai en ce moment** (Profil › Mon argent) | L'argent que l'app pense que tu as **en espèces + mobile money**, d'après ce que tu as noté : argent du départ + argent reçu − dépenses − argent mis de côté. **Ce n'est pas ton salaire.** Si ça ne correspond pas à la réalité (dépense oubliée…), touche **Corriger** et tape le vrai montant. Le dimanche soir, l'app te propose de vérifier. |
+| **Charges fixes** | Ce que tu paies chaque mois quoi qu'il arrive (loyer, scolarité, tontine…). Elles sont mises de côté avant le budget du jour. Quand tu les paies, ajoute une dépense et choisis *Charge fixe*. |
+
+### Le bilan : où part ton argent
+
+Onglet **Bilan**, choisis la période : **Mois**, **30 jours**, **2 mois**, **3 mois** ou **Tout**. L'app te montre :
+- **la catégorie qui t'a coûté le plus**, en phrase claire (« C'est Moto qui t'a coûté le plus : 63 000 F, soit 68 % de tes dépenses ») ;
+- **toutes tes catégories classées**, avec le montant, le pourcentage, le nombre de dépenses et si c'est en hausse ▲ ou en baisse ▼ par rapport à avant ;
+- **ce que tu achètes le plus souvent** (grâce aux notes : « bonbon, 37 fois, 3 700 F ») et tes plus grosses dépenses ;
+- **mois par mois** sur 2 ou 3 mois, avec la catégorie la plus chère de chaque mois.
+
+Touche une catégorie pour voir son **détail** : total, évolution sur 6 mois et liste de toutes ses dépenses.
+
+**Conseil** : crée une catégorie pour ce qui te coûte souvent (par exemple **Moto**, avec *+ Nouvelle*). Le bilan te montrera exactement combien elle te coûte.
+
 ## Ton profil : d'où vient ton argent ?
 
 Au début, l'app te demande d'où vient ton argent. Ça change le calcul de ton **budget du jour** :
@@ -94,4 +129,4 @@ Sans serveur, une app web ne peut pas programmer une notification toute seule. D
 
 ## Mettre à jour l'app
 
-Remplace `index.html` dans ton dépôt. Si tu modifies aussi `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v6` → `brique-v7`) pour que les téléphones prennent la nouvelle version.
+Remplace `index.html` dans ton dépôt. Si tu modifies aussi `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v7` → `brique-v8`) pour que les téléphones prennent la nouvelle version.
