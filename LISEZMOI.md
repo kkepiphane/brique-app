@@ -26,13 +26,23 @@ Ce guide est aussi dans l'app : **Profil › Comment marche l'app ?**
 | **Fermer la journée** (ancien « Rituel ») | Le geste du soir. Ce qui reste du budget du jour devient des briques pour ton rêve. Si tu as trop dépensé, rien n'est retiré : les jours suivants baissent un peu. La **flamme** compte les soirs où tu as fermé ta journée. |
 | **Chantier** | Ton rêve (moto, terrain, ordinateur…), dessiné comme un mur à construire. |
 | **Brique** | Une unité d'épargne, pour voir ton rêve grandir. Avec 1 brique = 200 F, mettre 1 000 F de côté = 5 briques. **C'est seulement une image** : ça ne change pas ton argent. La valeur se règle dans Profil (100, 200, 500 ou 1 000 F). |
-| **Ce que j'ai en ce moment** (Profil › Mon argent) | L'argent que l'app pense que tu as **en espèces + mobile money**, d'après ce que tu as noté : argent du départ + argent reçu − dépenses − argent mis de côté. **Ce n'est pas ton salaire.** Si ça ne correspond pas à la réalité (dépense oubliée…), touche **Corriger** et tape le vrai montant. Le dimanche soir, l'app te propose de vérifier. |
+| **Ce que j'ai en ce moment** (Profil › Mon argent) | L'argent que l'app pense que tu as **en espèces + mobile money**, d'après ce que tu as noté : argent du départ + argent reçu − dépenses − argent mis de côté. **Ce n'est pas ton salaire.** Si ça ne correspond pas à la réalité (dépense oubliée…), touche **Corriger** et tape le vrai montant. Le dimanche soir, l'app te propose de vérifier. Le lien **C'est quoi ?** le rappelle dans l'app. |
 | **Charges fixes** | Ce que tu paies chaque mois quoi qu'il arrive (loyer, scolarité, tontine…). Elles sont mises de côté avant le budget du jour. Quand tu les paies, ajoute une dépense et choisis *Charge fixe*. |
+
+### Où déclarer son salaire ? Et un extra ?
+
+Exemple : tu gagnes **100 000 F par mois**, payés le 28.
+
+- **À l'inscription**, l'app ne demande pas ton salaire. Elle demande **combien tu as en ce moment** (espèces + mobile money). Si tu viens d'être payé, compte ton salaire dedans.
+- **Chaque mois**, quand ton salaire arrive, touche **Argent reçu** et choisis **Salaire**. Le montant de la dernière fois est déjà rempli : tu valides. Le jour de la paie, l'accueil te demande aussi « Tu as reçu ton salaire ? ».
+- **Un extra dans le mois** (par exemple un business qui t'a rapporté 20 000 F) : touche aussi **Argent reçu**, mais choisis **Business** (ou Freelance, Cadeau…). Les 20 000 F s'ajoutent à ton argent et sont répartis sur les jours qui restent jusqu'à ta paie : ton budget du jour augmente.
+
+« Ce que j'ai en ce moment » (dans Profil) n'est donc **pas ton salaire** : c'est ce qu'il te reste après tout ce que tu as reçu et dépensé.
 
 ### Le bilan : où part ton argent
 
 Onglet **Bilan**, choisis la période : **Mois**, **30 jours**, **2 mois**, **3 mois** ou **Tout**. L'app te montre :
-- **la catégorie qui t'a coûté le plus**, en phrase claire (« C'est Moto qui t'a coûté le plus : 63 000 F, soit 68 % de tes dépenses ») ;
+- **ce qui t'a coûté le plus**, en haut (« Moto · 68 % ») ;
 - **toutes tes catégories classées**, avec le montant, le pourcentage, le nombre de dépenses et si c'est en hausse ▲ ou en baisse ▼ par rapport à avant ;
 - **ce que tu achètes le plus souvent** (grâce aux notes : « bonbon, 37 fois, 3 700 F ») et tes plus grosses dépenses ;
 - **mois par mois** sur 2 ou 3 mois, avec la catégorie la plus chère de chaque mois.
@@ -129,4 +139,4 @@ Sans serveur, une app web ne peut pas programmer une notification toute seule. D
 
 ## Mettre à jour l'app
 
-Remplace `index.html` dans ton dépôt. Si tu modifies aussi `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v7` → `brique-v8`) pour que les téléphones prennent la nouvelle version.
+Remplace `index.html` dans ton dépôt. Si tu modifies aussi `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v8` → `brique-v9`) pour que les téléphones prennent la nouvelle version.

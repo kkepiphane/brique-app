@@ -61,6 +61,6 @@ Les revenus proposés sont adaptés (*Parents, famille · Bourse · Petit job ·
 ## Mettre à jour
 
 Modifie les fichiers, puis `git commit` et `git push` : GitHub Pages republie en une minute.
-Si tu modifies `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v7` → `brique-v8`) pour que les téléphones prennent la nouvelle version.
+Si tu modifies `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v8` → `brique-v9`) pour que les téléphones prennent la nouvelle version.
 
 Guide détaillé : [LISEZMOI.md](LISEZMOI.md)

@@ -85,7 +85,8 @@ a{color:var(--brick)}
 .steps .s.now i{background:#E2A48C}
 .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .stat b{font-family:var(--display);font-size:19px;font-weight:800}
-.insight{background:var(--night);color:#fff;border-radius:22px;padding:16px 18px;display:flex;gap:14px;align-items:center}
+.insight{background:var(--soft);color:var(--ink);border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.insight .tile{width:38px;height:38px;background:#fff}
 .catbar{height:8px;background:var(--empty);border-radius:999px;overflow:hidden}
 .catbar i{display:block;height:100%;background:var(--brick);border-radius:999px}
 /* sheets */
@@ -644,7 +645,7 @@ function viewHome() {
       <div class="col" style="gap:2px"><span class="small muted" style="font-weight:500">${esc(longDate(d))}</span><h1 class="h1">${hello} ${esc(p.name)}</h1></div>
       <span class="chip" role="img" aria-label="Série de ${st.count} jours">${I.flame()}<span>${st.count}</span><span class="xs muted" style="font-weight:500">jour${st.count > 1 ? 's' : ''}</span></span>
     </div>
-    ${incomeOverdue() ? `<button class="banner soft" data-act="open-income">${I.coin}<span class="grow"><b>${freqOf(S.profile) === 'jour' ? 'Tu as reçu ton argent du jour ?' : 'Ta rentrée d’argent est arrivée ?'}</b><br><span class="small muted">Note-la pour recalculer ton budget.</span></span></button>` : ''}
+    ${incomeOverdue() ? `<button class="banner soft" data-act="open-income">${I.coin}<span class="grow"><b>${freqOf(S.profile) === 'jour' ? 'Tu as reçu ton argent du jour ?' : S.profile.mode === 'salaire' || S.profile.mode === 'mixte' ? 'Tu as reçu ton salaire ?' : 'Ta rentrée d’argent est arrivée ?'}</b><br><span class="small muted">Note-la pour recalculer ton budget.</span></span></button>` : ''}
     ${!p.guideSeen ? `<div class="banner soft" style="align-items:center"><button class="grow" data-act="open-guide" style="background:none;border:none;text-align:left;padding:0;display:flex;gap:12px;align-items:center">${I.bulb}<span><b>Comment marche Brique ?</b><br><span class="small muted">Tout comprendre en 1 minute.</span></span></button><button class="link" data-act="hide-guide" aria-label="Masquer">×</button></div>` : ''}
     <button class="hero" data-act="explain" aria-label="Voir comment le budget du jour est calculé">
       <span class="hero-bricks" aria-hidden="true">${'<span></span>'.repeat(8)}</span>
@@ -695,7 +696,8 @@ function viewGoal() {
   if (Math.abs((S.profile.seenPct || 0) - gs.exact) > 1e-9) { S.profile.seenPct = gs.exact; saveProfile(); }
   const nextStep = steps.find(s => gs.pct < s[1]);
   const toNext = nextStep ? Math.max(0, Math.ceil(g.target * nextStep[1] / 100) - gs.p) : 0;
-  const fam = sum(all('expenses').filter(e => e.c === 'transport' && e.day >= addDays(today(), -30)), e => e.a);
+  const last30 = catTotals(all('expenses').filter(e => !e.charge && e.day >= addDays(today(), -29)));
+  const topC = Object.keys(last30).sort((a, b) => last30[b].a - last30[a].a)[0];
   return `<main class="shell">
     <div class="between"><span class="eyebrow">Mon chantier</span><button class="link" data-act="edit-goal">Modifier</button></div>
     <div class="between" style="align-items:flex-end">
@@ -719,8 +721,7 @@ function viewGoal() {
       <button class="btn btn-ghost" data-act="open-withdraw">Retirer</button>
     </div>
     ${gs.left <= 0 ? `<button class="btn btn-dark btn-block" data-act="finish-goal">Rêve accompli : en commencer un autre</button>` : ''}
-    ${fam > 0 ? `<div class="insight"><span style="width:44px;height:44px;border-radius:14px;background:#2E2925;display:flex;align-items:center;justify-content:center;flex-shrink:0">${I.bulb}</span>
-      <span class="col" style="gap:3px"><span style="font-weight:600;line-height:1.35">Ton transport sur 30 jours : ${F(fam)}, soit <span style="color:var(--gold)">${fmt(Math.floor(fam / gs.v))} briques</span>.</span><span class="xs" style="color:#C9C1B8">Chaque trajet évité, c’est ${fmt(Math.max(1, Math.round(500 / gs.v)))} brique${Math.round(500 / gs.v) > 1 ? 's' : ''} de plus pour ${esc(g.name)}.</span></span></div>` : ''}
+    ${topC ? `<div class="insight"><span class="tile">${I.bulb}</span><span class="small" style="line-height:1.4">Sur 30 jours, <b>${esc(catOf(topC).n)}</b> t’a coûté ${F(last30[topC].a)}, soit <b style="color:var(--brick)">${fmt(Math.floor(last30[topC].a / gs.v))} briques</b>.</span></div>` : ''}
   </main>${navHTML()}`;
 }
 
@@ -777,7 +778,6 @@ function viewStats() {
   varExp.forEach(e => { const k = (e.note || '').trim().toLowerCase(); if (!k) return; const o = notes[k] || (notes[k] = { n: e.note.trim(), a: 0, c: 0, cat: e.c }); o.a += e.a; o.c++; });
   const often = Object.values(notes).sort((x, y) => y.c - x.c || y.a - x.a).slice(0, 5);
   const biggest = varExp.slice().sort((x, y) => y.a - x.a).slice(0, 3);
-  const nDays = Math.max(1, diffDays(r.from < (S.profile.createdDay || r.from) ? S.profile.createdDay : r.from, r.to < today() ? r.to : today()) + 1);
   /* Évolution mois par mois pour les longues périodes */
   let monthsHTML = '';
   if (r.per !== 'mois' && r.per !== '30j') {
@@ -794,10 +794,11 @@ function viewStats() {
       <h1 class="h1" style="font-size:22px">${monthLabel(r.k)}</h1>
       <button class="iconbtn" data-act="month" data-m="${i < keys.length - 1 ? keys[i + 1] : ''}" ${i < keys.length - 1 ? '' : 'disabled style="opacity:.35"'} aria-label="Mois suivant">${I.fwd}</button>
     </div>` : `<h1 class="h1" style="font-size:22px">${esc(r.label)}</h1>`;
-  const top = cats[0], second = cats[1];
-  const insight = top ? `<div class="insight"><span style="width:44px;height:44px;border-radius:14px;background:#2E2925;display:flex;align-items:center;justify-content:center;flex-shrink:0">${I.bulb}</span>
-      <span class="col" style="gap:4px"><span style="font-weight:600;line-height:1.4">C’est <span style="color:var(--gold)">${esc(catOf(top).n)}</span> qui t’a coûté le plus : ${F(byCat[top].a)}, soit ${Math.round(byCat[top].a / totalVar * 100)} % de tes dépenses (${byCat[top].n} fois).</span>
-      <span class="xs" style="color:#C9C1B8;line-height:1.4">${second ? 'Ensuite : ' + esc(catOf(second).n) + ' (' + F(byCat[second].a) + '). ' : ''}${prevExp && prevTotal ? 'Au total, ' + (totalVar >= prevTotal ? 'tu as dépensé ' + F(totalVar - prevTotal) + ' de plus' : 'tu as dépensé ' + F(prevTotal - totalVar) + ' de moins') + ' que ' + r.prev.label + '.' : 'En moyenne, ' + F(Math.round(totalVar / nDays)) + ' par jour.'}</span></span></div>` : '';
+  const top = cats[0];
+  const insight = top ? `<div class="insight"><span class="tile">${I.bulb}</span>
+      <span class="col" style="gap:1px"><span class="xs muted" style="font-weight:600">Ce qui t’a coûté le plus</span>
+      <b style="font-size:17px">${esc(catOf(top).n)} · ${Math.round(byCat[top].a / totalVar * 100)} %</b>
+      <span class="xs muted">${F(byCat[top].a)} sur ${F(totalVar)}</span></span></div>` : '';
   return `<main class="shell">
     <div class="chips">${PERIODS.map(x => `<button type="button" class="pill" style="min-height:36px;padding:6px 10px;font-size:13px" data-act="period" data-p="${x[0]}" aria-pressed="${r.per === x[0]}">${x[1]}</button>`).join('')}</div>
     ${head}
@@ -867,23 +868,19 @@ function viewProfile() {
     </section>
     <section class="card col" style="gap:8px">
       <div class="between"><h2 class="h2" style="font-size:17px">Charges fixes</h2><button class="link" data-act="add-charge">${I.plus('currentColor', 16)} Ajouter</button></div>
-      <p class="xs muted" style="margin:0">${p.housing === 'loge' ? 'Pas de loyer : tu es logé(e). ' : ''}${p.mode === 'lyceen' ? 'Cantine, cotisation, transport scolaire…' : isStudent(p.mode) ? 'Scolarité, forfait internet, tontine…' : 'Loyer, scolarité, tontine…'} Elles sont mises de côté avant de calculer ton budget du jour.</p>
+      <p class="xs muted" style="margin:0">${p.mode === 'lyceen' ? 'Cantine, cotisation…' : isStudent(p.mode) ? 'Scolarité, forfait…' : p.housing === 'loge' ? 'Scolarité, tontine…' : 'Loyer, scolarité, tontine…'} payés chaque mois.</p>
       ${(p.charges || []).length ? p.charges.map(c => `<div class="between" style="padding:6px 0"><span class="col" style="gap:1px"><span style="font-weight:600">${esc(c.name)}</span><span class="xs muted">${F(c.amount)} · ${chargePaid(c) ? 'payée pour cette période' : 'à payer'}</span></span><button class="link" data-act="del-charge" data-id="${c.id}" aria-label="Supprimer ${esc(c.name)}">Retirer</button></div>`).join('') : '<p class="small muted" style="margin:4px 0">Aucune charge fixe.</p>'}
     </section>
     <section class="card col" style="gap:8px">
       <div class="between"><h2 class="h2" style="font-size:17px">Mes catégories</h2><button class="link" data-act="new-cat">${I.plus('currentColor', 16)} Ajouter</button></div>
-      <p class="xs muted" style="margin:0">Ajoute tes propres catégories de dépenses : école, cotisation, coiffure…</p>
-      ${myCats().filter(c => !c.off).length ? myCats().filter(c => !c.off).map(c => `<div class="between" style="padding:6px 0"><span style="font-weight:600">${esc(c.n)}</span><button class="link" data-act="del-cat" data-id="${c.id}" aria-label="Retirer ${esc(c.n)}">Retirer</button></div>`).join('') : '<p class="small muted" style="margin:4px 0">Aucune catégorie perso pour l’instant.</p>'}
+      ${myCats().filter(c => !c.off).length ? myCats().filter(c => !c.off).map(c => `<div class="between" style="padding:6px 0"><span style="font-weight:600">${esc(c.n)}</span><button class="link" data-act="del-cat" data-id="${c.id}" aria-label="Retirer ${esc(c.n)}">Retirer</button></div>`).join('') : '<p class="small muted" style="margin:4px 0">Aucune. Exemple : Moto, Coiffure…</p>'}
     </section>
     <section class="card col" style="gap:10px">
       <h2 class="h2" style="font-size:17px">Mon argent</h2>
-      <div class="between"><span class="col" style="gap:2px"><span class="xs muted" style="font-weight:600">Ce que j’ai en ce moment (espèces + mobile money)</span><b>${F(balance())}</b></span><button class="link" data-act="adjust">Corriger</button></div>
-      <span class="xs muted" style="line-height:1.45">L’app le calcule : argent du départ + argent reçu − dépenses − argent mis de côté pour ton rêve. Si ce n’est pas ce que tu as vraiment en poche et sur ton mobile money, touche « Corriger ».</span>
+      <div class="between"><span class="col" style="gap:2px"><span class="xs muted" style="font-weight:600">Ce que j’ai en ce moment</span><b>${F(balance())}</b></span><button class="link" data-act="adjust">Corriger</button></div>
       <hr class="sep">
-      <div class="between"><span class="col" style="gap:2px"><span class="xs muted" style="font-weight:600">Valeur d’une brique</span><b>${F(p.brickValue || 200)}</b></span><button class="link" data-act="edit-brick">Modifier</button></div>
-      <span class="xs muted" style="line-height:1.45">Ton épargne est comptée en briques, pour la voir grandir. Avec 1 brique = ${F(p.brickValue || 200)}, mettre ${F((p.brickValue || 200) * 5)} de côté = 5 briques. C’est seulement une image : ça ne change pas ton argent.</span>
-      <hr class="sep">
-      <button class="link" data-act="explain" style="align-self:flex-start">Comment est calculé mon budget du jour ?</button>
+      <div class="between"><span class="col" style="gap:2px"><span class="xs muted" style="font-weight:600">1 brique vaut</span><b>${F(p.brickValue || 200)}</b></span><button class="link" data-act="edit-brick">Modifier</button></div>
+      <button class="link" data-act="money-help" style="align-self:flex-start">C’est quoi ?</button>
     </section>
     <section class="card col" style="gap:10px">
       <h2 class="h2" style="font-size:17px">Sauvegarde</h2>
@@ -950,11 +947,12 @@ function sheetIncome() {
   const showNext = freqOf(p) !== 'jour' && (noFixed(p) || mainSrcs(p.mode).includes(f.src));
   const defaultNext = nextIncomeDate(p, today()) || p.nextIncome || '';
   return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Ajouter un revenu">
-    <div class="between"><button class="iconbtn" data-act="close-sheet" aria-label="Fermer">${I.close}</button><span class="small muted" style="font-weight:600">Argent qui rentre</span></div>
+    <div class="between"><button class="iconbtn" data-act="close-sheet" aria-label="Fermer">${I.close}</button><span class="small muted" style="font-weight:600">Argent reçu</span></div>
     <div class="col" style="align-items:center;gap:6px;padding-top:4px">
       <span class="row" style="align-items:baseline;gap:8px"><span class="amountbig">${fmt(amt)}</span><span class="display" style="font-size:28px;font-weight:700;color:var(--muted)">F</span></span>
     </div>
     <div class="chips" style="justify-content:center">${incomeSrcs(p.mode).map(s => `<button type="button" class="pill" data-act="inc-src" data-s="${s.id}" aria-pressed="${f.src === s.id}">${s.n}</button>`).join('')}</div>
+    ${f.src ? `<p class="xs muted" style="margin:0;text-align:center">${mainSrcs(p.mode).includes(f.src) && !noFixed(p) ? 'Ton budget est recalculé jusqu’à la prochaine fois.' : 'Ça s’ajoute à ton argent : ton budget du jour augmente.'}</p>` : ''}
     ${showNext ? `<div class="field"><label for="nextinc">Prochaine rentrée prévue (facultatif)</label><input class="input" type="date" id="nextinc" value="${esc(f.next != null ? f.next : defaultNext)}"></div>` : ''}
     <div style="flex:1"></div>
     ${padHTML()}
@@ -1115,7 +1113,7 @@ function sheetSimpleForm() {
   const forms = {
     name: { title: 'Ton prénom', body: `<div class="field"><label for="sf">Prénom</label><input class="input" id="sf" required maxlength="30" value="${esc(S.profile.name)}"></div>` },
     next: { title: 'Prochaine rentrée', body: `<div class="field"><label for="sf">Date de ta prochaine rentrée d’argent</label><input class="input" type="date" id="sf" value="${esc(S.profile.nextIncome || '')}"><span class="xs muted">Laisse vide si tu ne sais pas : l’app comptera 30 jours, par prudence.</span></div>` },
-    brick: { title: 'Valeur d’une brique', body: `<p class="small muted" style="margin:0;line-height:1.5">L’argent que tu mets de côté pour ton rêve est compté en briques. Choisis combien vaut une brique : 100 F si tu épargnes de petites sommes, 1 000 F pour de plus grosses. Ça change seulement le dessin du mur, pas ton argent.</p><div class="chips">${[100, 200, 500, 1000].map(v => `<button type="button" class="pill" data-act="brick-val" data-v="${v}" aria-pressed="${(S.profile.brickValue || 200) === v}">${F(v)}</button>`).join('')}</div>` },
+    brick: { title: 'Valeur d’une brique', body: `<p class="small muted" style="margin:0;line-height:1.5">Ça change seulement le dessin du mur, pas ton argent.</p><div class="chips">${[100, 200, 500, 1000].map(v => `<button type="button" class="pill" data-act="brick-val" data-v="${v}" aria-pressed="${(S.profile.brickValue || 200) === v}">${F(v)}</button>`).join('')}</div>` },
     charge: { title: 'Nouvelle charge fixe', body: `<div class="field"><label for="cf-name">Nom</label><input class="input" id="cf-name" required maxlength="30" placeholder="Loyer, tontine, scolarité…"></div><div class="field"><label for="cf-amount">Montant par mois (F)</label><input class="input" id="cf-amount" required inputmode="numeric" pattern="[0-9 ]*" placeholder="40000"></div><label class="row small" style="gap:8px;min-height:44px"><input type="checkbox" id="cf-paid"> Déjà payée pour cette période</label>` },
     mode: { title: 'D’où vient ton argent ?', body: modeOptions(f.mode || S.profile.mode) + payDayField('sf-pay', f) }
   };
@@ -1189,7 +1187,7 @@ function viewOnboarding() {
     </form>`;
   else if (f.step === 2) body = `
     <h1 class="h1">Combien tu as en ce moment ?</h1>
-    <p class="muted" style="margin:0">Espèces + mobile money, à peu près. Tu pourras corriger plus tard.</p>
+    <p class="muted" style="margin:0">Espèces + mobile money, à peu près. Si tu viens de recevoir ton salaire, compte-le dedans.</p>
     <div class="col" style="align-items:center;padding:10px 0"><span class="row" style="align-items:baseline;gap:8px"><span class="amountbig">${fmt(Number(f.amount || 0))}</span><span class="display" style="font-size:28px;font-weight:700;color:var(--muted)">F</span></span></div>
     <div style="flex:1"></div>
     ${padHTML()}
@@ -1301,6 +1299,12 @@ function confirmBox(text, okLabel, onOk, danger) {
     if (b.dataset.dlg === 'yes') onOk();
   };
 }
+function infoBox(title, html) {
+  const el = document.getElementById('dialog');
+  el.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true"><div class="box"><b style="font-size:17px">${esc(title)}</b><div class="small" style="line-height:1.55;color:#4A433C;display:flex;flex-direction:column;gap:8px">${html}</div>
+    <button class="btn btn-dark" data-dlg="ok">Compris</button></div></div>`;
+  el.onclick = ev => { if (ev.target.closest('[data-dlg]') || ev.target.classList.contains('dialog')) el.innerHTML = ''; };
+}
 function promptBox(title, placeholder, onOk) {
   const el = document.getElementById('dialog');
   el.innerHTML = `<div class="dialog" role="alertdialog" aria-modal="true"><form class="box" data-form="prompt"><label for="pb" style="font-weight:600">${esc(title)}</label>
@@ -1316,6 +1320,8 @@ const num = v => Number(String(v || '').replace(/[^0-9]/g, '')) || 0;
 function onKey(k) {
   const f = S.profile ? S.ui.form : S.ui.ob;
   let a = String(f.amount || '');
+  /* Un montant prérempli est remplacé dès qu'on tape. */
+  if (f.prefill && a === f.prefill) { a = k === 'back' ? a : ''; f.prefill = ''; }
   if (k === 'back') a = a.slice(0, -1);
   else if (a.length < 9 && !(a === '' && (k === '0' || k === '000'))) a += k;
   f.amount = a;
@@ -1329,6 +1335,7 @@ document.addEventListener('click', ev => {
     case 'tab': S.ui.tab = el.dataset.tab; render(); window.scrollTo(0, 0); break;
     case 'month': if (el.dataset.m) { S.ui.month = el.dataset.m; render(); } break;
     case 'period': S.ui.period = el.dataset.p; if (el.dataset.p === 'mois') S.ui.month = mk(today()); render(); window.scrollTo(0, 0); break;
+    case 'money-help': { const v = S.profile.brickValue || 200; infoBox('Mon argent', `<span><b>Ce que j’ai en ce moment</b> : l’argent que tu as en espèces et sur ton mobile money, d’après ce que tu as noté. Ce n’est pas ton salaire.</span><span>S’il ne correspond pas à la réalité, touche <b>Corriger</b> et tape le vrai montant.</span><span><b>La brique</b> sert à compter ton épargne : 1 brique = ${F(v)}, donc ${F(v * 5)} mis de côté = 5 briques.</span>`); break; }
     case 'cat-detail': openSheet('cat-detail', { c: el.dataset.c }); break;
     case 'open-guide': if (!S.profile.guideSeen) { S.profile.guideSeen = true; saveProfile(); } openSheet('guide'); break;
     case 'hide-guide': S.profile.guideSeen = true; saveProfile(); render(); break;
@@ -1336,8 +1343,8 @@ document.addEventListener('click', ev => {
     case 'open-income': {
       const p = S.profile; const fq = freqOf(p);
       /* Argent reçu chaque jour ou chaque semaine : on propose le même montant que la dernière fois. */
-      const last = fq === 'jour' || fq === 'semaine' ? all('incomes').filter(x => mainSrcs(p.mode).includes(x.src)).sort((x, y) => y.t.localeCompare(x.t))[0] : null;
-      openSheet('income', { src: isStudent(p.mode) ? 'parents' : noFixed(p) ? null : mainSrcs(p.mode)[0], amount: last ? String(last.a) : '' }); break;
+      const last = fq ? all('incomes').filter(x => mainSrcs(p.mode).includes(x.src)).sort((x, y) => y.t.localeCompare(x.t))[0] : null;
+      openSheet('income', { src: isStudent(p.mode) ? 'parents' : noFixed(p) ? null : mainSrcs(p.mode)[0], amount: last ? String(last.a) : '', prefill: last ? String(last.a) : '' }); break;
     }
     case 'open-ritual': openSheet('ritual'); break;
     case 'open-deposit': openSheet('deposit'); break;
@@ -1388,7 +1395,15 @@ document.addEventListener('click', ev => {
     }
     case 'del-exp': confirmBox('Supprimer cette dépense ?', 'Supprimer', () => { const t = findTx('expenses', f.id); if (t) { t.arr.splice(t.i, 1); saveMonth(t.k); } closeSheet(); toast('Dépense supprimée.'); }, true); break;
     case 'edit-inc': confirmBox('Supprimer ce revenu ?', 'Supprimer', () => { const t = findTx('incomes', el.dataset.id); if (t) { t.arr.splice(t.i, 1); saveMonth(t.k); } render(); toast('Revenu supprimé.'); }, true); break;
-    case 'inc-src': f.src = el.dataset.s; renderSheet(); break;
+    case 'inc-src': {
+      f.src = el.dataset.s;
+      /* Salaire : on reprend le montant de la dernière fois si rien n'a été tapé ; un montant prérempli n'est pas gardé pour une autre source. */
+      if (!f.amount || f.amount === f.prefill) {
+        const last = mainSrcs(S.profile.mode).includes(f.src) ? all('incomes').filter(x => x.src === f.src).sort((x, y) => y.t.localeCompare(x.t))[0] : null;
+        f.amount = f.prefill = last ? String(last.a) : '';
+      }
+      renderSheet(); break;
+    }
     case 'save-income': {
       const a = num(f.amount); if (!a || !f.src) break;
       const nx = document.getElementById('nextinc');
