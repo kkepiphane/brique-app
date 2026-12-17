@@ -366,7 +366,7 @@ function allCloses() { const o = {}; for (const k in S.months) Object.assign(o, 
 /* ---------- Calculs (règles du cahier des charges, section 5) ---------- */
 function balance() {
   return sum(all('incomes'), x => x.a) + sum(all('adjustments'), x => x.a)
-    - sum(all('expenses'), x => x.a) - sum(all('deposits'), x => x.a);
+    - sum(all('expenses').filter(x => !x.pre), x => x.a) - sum(all('deposits'), x => x.a);
 }
 function chargeStart() {
   /* Les charges fixes sont mensuelles : on suit la paie si elle est au mois, sinon le mois calendaire. */
@@ -480,13 +480,31 @@ function shortcuts() {
 }
 
 /* ---------- Actions ---------- */
-function addExpense({ a, c, note, charge, src, ms, yesterday }) {
-  const now = new Date();
-  let day = today(), t = now.toISOString();
-  if (yesterday) { day = addDays(today(), -1); const d = parseDay(day); d.setHours(20, 0, 0, 0); t = d.toISOString(); }
+/* Heure enregistrée pour une dépense ajoutée après coup : midi du jour choisi. */
+function pastTime(day) { const d = parseDay(day); d.setHours(12, 0, 0, 0); return d.toISOString(); }
+/* Avant l'inscription : l'argent de départ tenait déjà compte de cette dépense, elle ne baisse pas le solde. */
+const isPre = day => day < (S.profile.createdDay || day);
+function addExpense({ a, c, note, charge, src, ms, day }) {
+  const t0 = today();
+  if (!day || day > t0) day = t0;
+  const t = day === t0 ? new Date().toISOString() : pastTime(day);
   const k = mk(day);
-  month(k).expenses.push({ id: uid(), a, c, day, t, note: note || '', charge: charge || null, src: src || 'keypad', ms: ms || null });
+  const e = { id: uid(), a, c, day, t, note: note || '', charge: charge || null, src: src || 'keypad', ms: ms || null };
+  if (isPre(day)) e.pre = true;
+  if (day !== t0) e.late = true;
+  month(k).expenses.push(e);
   saveMonth(k);
+}
+/* Choix de la date d'une dépense : aujourd'hui, hier, avant-hier ou n'importe quel jour passé. */
+function dayPicker(f, id) {
+  const t = today(); const quick = [[t, 'Aujourd’hui'], [addDays(t, -1), 'Hier'], [addDays(t, -2), 'Avant-hier']];
+  const other = f.otherDay || !quick.some(q => q[0] === f.day);
+  return `<div class="col" style="gap:6px"><span class="xs muted" style="font-weight:600">Quand ?</span>
+    <div class="chips">${quick.map(q => `<button type="button" class="pill" data-act="pick-day" data-d="${q[0]}" aria-pressed="${!other && f.day === q[0]}">${q[1]}</button>`).join('')}
+    <button type="button" class="pill" data-act="other-day" aria-pressed="${other}">${other && f.day !== t ? esc(shortDate(f.day)) : 'Autre jour'}</button></div>
+    ${other ? `<input class="input" style="min-height:44px" type="date" id="${id}" max="${t}" value="${esc(f.day)}" aria-label="Date de la dépense">` : ''}
+    ${isPre(f.day) ? '<span class="xs muted">Avant ton inscription : elle compte dans ton bilan, mais ne change pas ton argent disponible (il en tenait déjà compte).</span>' : ''}
+  </div>`;
 }
 function addIncome({ a, src, next }) {
   const d = today(), k = mk(d);
@@ -584,7 +602,7 @@ function expenseRow(e, withDate) {
   const cat = catOf(e.c);
   const charge = e.charge ? (S.profile.charges || []).find(c => c.id === e.charge) : null;
   const label = charge ? charge.name : (e.note || cat.n);
-  const meta = (withDate ? '' : hhmm(e.t) + ' · ') + (charge ? 'Charge fixe' : cat.n) + (e.src === 'suggestion' ? ' · suggestion' : '');
+  const meta = (withDate ? '' : (e.late ? 'notée après coup' : hhmm(e.t)) + ' · ') + (charge ? 'Charge fixe' : cat.n) + (e.src === 'suggestion' ? ' · suggestion' : '');
   return `<button class="item" data-act="edit-exp" data-id="${e.id}">
     <span class="tile">${esc((charge ? charge.name : cat.n).charAt(0))}</span>
     <span class="grow col" style="gap:1px"><span class="ellipsis" style="font-weight:600">${esc(label)}</span><span class="xs muted">${esc(meta)}</span></span>
@@ -825,12 +843,11 @@ function sheetExpense() {
       <div class="chips scroll">${catList().map(c => `<button type="button" class="pill" data-act="cat" data-c="${c.id}" aria-pressed="${f.c === c.id && !f.charge}">${esc(c.n)}</button>`).join('')}<button type="button" class="pill" data-act="new-cat" style="border-style:dashed;color:var(--brick)">+ Nouvelle</button>
       ${unpaid.length ? `<button type="button" class="pill" data-act="charge-mode" aria-pressed="${!!f.chargeMode}">Charge fixe</button>` : ''}</div></div>
     ${f.chargeMode ? `<div class="chips scroll">${unpaid.map(c => `<button type="button" class="pill" data-act="pick-charge" data-id="${c.id}" aria-pressed="${f.charge === c.id}">${esc(c.name)}<small>${F(c.amount)}</small></button>`).join('')}</div>` : ''}
-    <div class="row" style="gap:8px">
-      <button type="button" class="pill" data-act="toggle-yesterday" aria-pressed="${!!f.yesterday}">C’était hier</button>
-      <input class="input" style="min-height:44px" id="note" placeholder="Note (facultatif)" value="${esc(f.note || '')}" maxlength="60" aria-label="Note">
-    </div>
+    ${dayPicker(f, 'exp-day')}
+    <input class="input" style="min-height:44px" id="note" placeholder="Note (facultatif)" value="${esc(f.note || '')}" maxlength="60" aria-label="Note">
     ${padHTML()}
-    <button class="btn ${ready ? 'btn-dark' : ''} btn-block" data-act="save-expense" ${ready ? '' : 'disabled'}>${ready ? 'Enregistrer ' + F(amt) : 'Enregistrer'}</button>
+    <button class="btn ${ready ? 'btn-dark' : ''} btn-block" data-act="save-expense" ${ready ? '' : 'disabled'}>${ready ? 'Enregistrer ' + F(amt) + (f.day !== today() ? ' · ' + esc(shortDate(f.day)) : '') : 'Enregistrer'}</button>
+    ${f.day !== today() ? `<button class="btn btn-ghost btn-block" data-act="save-expense-more" ${ready ? '' : 'disabled'}>Enregistrer et en ajouter une autre ce jour-là</button>` : ''}
   </div>`;
 }
 function sheetIncome() {
@@ -936,6 +953,7 @@ function sheetEditExpense() {
     <div class="between"><button class="iconbtn" data-act="close-sheet" aria-label="Fermer">${I.close}</button><span class="small muted" style="font-weight:600">${esc(longDate(t.x.day))} · ${hhmm(t.x.t)}</span></div>
     <div class="col" style="align-items:center;gap:6px"><span class="row" style="align-items:baseline;gap:8px"><span class="amountbig">${fmt(Number(f.amount || 0))}</span><span class="display" style="font-size:28px;font-weight:700;color:var(--muted)">F</span></span></div>
     ${t.x.charge ? '' : `<div class="chips">${catList().map(c => `<button type="button" class="pill" data-act="cat" data-c="${c.id}" aria-pressed="${f.c === c.id}">${esc(c.n)}</button>`).join('')}<button type="button" class="pill" data-act="new-cat" style="border-style:dashed;color:var(--brick)">+ Nouvelle</button></div>`}
+    ${dayPicker(f, 'edit-day')}
     <input class="input" id="note" placeholder="Note (facultatif)" value="${esc(f.note || '')}" maxlength="60" aria-label="Note">
     ${padHTML()}
     <div class="row" style="gap:10px"><button class="btn btn-ghost" data-act="del-exp" style="color:#9A2A14">Supprimer</button>
@@ -1209,7 +1227,7 @@ document.addEventListener('click', ev => {
   switch (act) {
     case 'tab': S.ui.tab = el.dataset.tab; render(); window.scrollTo(0, 0); break;
     case 'month': if (el.dataset.m) { S.ui.month = el.dataset.m; render(); } break;
-    case 'open-expense': openSheet('expense', { start: Date.now(), suggestion: suggestion(), fromRitual: !!el.closest('.sheet.dark') }); break;
+    case 'open-expense': openSheet('expense', { start: Date.now(), suggestion: suggestion(), fromRitual: !!el.closest('.sheet.dark'), day: today() }); break;
     case 'open-income': {
       const p = S.profile; const fq = freqOf(p);
       /* Argent reçu chaque jour ou chaque semaine : on propose le même montant que la dernière fois. */
@@ -1228,18 +1246,41 @@ document.addEventListener('click', ev => {
     case 'use-sugg': f.c = f.suggestion.c; f.amount = String(f.suggestion.a); f.src = 'suggestion'; f.charge = null; renderSheet(); break;
     case 'charge-mode': f.chargeMode = !f.chargeMode; if (!f.chargeMode) f.charge = null; renderSheet(); break;
     case 'pick-charge': { const c = S.profile.charges.find(x => x.id === el.dataset.id); f.charge = c.id; f.c = 'maison'; f.amount = String(c.amount); renderSheet(); break; }
-    case 'toggle-yesterday': f.yesterday = !f.yesterday; renderSheet(); break;
+    case 'pick-day': f.day = el.dataset.d; f.otherDay = false; renderSheet(); break;
+    case 'other-day': f.otherDay = true; if (f.day === today()) f.day = addDays(today(), -3); renderSheet(); setTimeout(() => { const i = document.getElementById(S.ui.sheet === 'edit-exp' ? 'edit-day' : 'exp-day'); if (i && i.showPicker) try { i.showPicker(); } catch (e) {} }, 50); break;
+    case 'save-expense-more': {
+      const a = num(f.amount); if (!a || !(f.c || f.charge)) break;
+      addExpense({ a, c: f.c || 'autre', note: f.note, charge: f.charge, src: 'keypad', day: f.day });
+      S.ui.form = { start: Date.now(), day: f.day, otherDay: f.otherDay }; renderSheet(); render();
+      toast(`Noté pour le ${shortDate(f.day)}. Ajoute la suivante.`); break;
+    }
     case 'save-expense': {
       const a = num(f.amount); if (!a || !(f.c || f.charge)) break;
-      addExpense({ a, c: f.c || 'autre', note: f.note, charge: f.charge, src: f.src, ms: Date.now() - (f.start || Date.now()), yesterday: f.yesterday });
+      addExpense({ a, c: f.c || 'autre', note: f.note, charge: f.charge, src: f.src, ms: Date.now() - (f.start || Date.now()), day: f.day });
+      if (f.day && f.day !== today()) { const back = f.fromRitual; if (back) { S.ui.sheet = 'ritual'; S.ui.form = {}; document.getElementById('sheet').dataset.kind = ''; render(); } else closeSheet(); toast(`Dépense du ${shortDate(f.day)} notée.`); break; }
       const back = S.ui.sheet === 'expense' && f.fromRitual;
       const left = budgetToday() - spentOn(today());
       if (back) { S.ui.sheet = 'ritual'; S.ui.form = {}; document.getElementById('sheet').dataset.kind = ''; render(); } else closeSheet();
       toast(f.charge ? 'Charge payée, c’est noté.' : left >= 0 ? `C’est noté ! Il te reste ${F(left)} aujourd’hui.` : 'C’est noté. Demain, on rattrape en douceur.');
       break;
     }
-    case 'edit-exp': { const t = findTx('expenses', el.dataset.id); if (t) openSheet('edit-exp', { id: t.x.id, amount: String(t.x.a), c: t.x.c, note: t.x.note }); break; }
-    case 'save-edit-exp': { const t = findTx('expenses', f.id); if (t) { t.x.a = num(f.amount); t.x.c = f.c; t.x.note = f.note || ''; saveMonth(t.k); } closeSheet(); toast('Dépense corrigée.'); break; }
+    case 'edit-exp': { const t = findTx('expenses', el.dataset.id); if (t) openSheet('edit-exp', { id: t.x.id, amount: String(t.x.a), c: t.x.c, note: t.x.note, day: t.x.day }); break; }
+    case 'save-edit-exp': {
+      const t = findTx('expenses', f.id);
+      if (t) {
+        t.x.a = num(f.amount); t.x.c = f.c; t.x.note = f.note || '';
+        const day = f.day && f.day <= today() ? f.day : t.x.day;
+        if (day !== t.x.day) {
+          /* Changement de date : la dépense passe éventuellement dans un autre mois. */
+          t.x.day = day; t.x.t = day === today() ? new Date().toISOString() : pastTime(day); t.x.late = day !== today();
+          if (isPre(day)) t.x.pre = true; else delete t.x.pre;
+          const k = mk(day);
+          if (k !== t.k) { t.arr.splice(t.i, 1); saveMonth(t.k); month(k).expenses.push(t.x); }
+          saveMonth(k);
+        } else saveMonth(t.k);
+      }
+      closeSheet(); toast('Dépense corrigée.'); break;
+    }
     case 'del-exp': confirmBox('Supprimer cette dépense ?', 'Supprimer', () => { const t = findTx('expenses', f.id); if (t) { t.arr.splice(t.i, 1); saveMonth(t.k); } closeSheet(); toast('Dépense supprimée.'); }, true); break;
     case 'edit-inc': confirmBox('Supprimer ce revenu ?', 'Supprimer', () => { const t = findTx('incomes', el.dataset.id); if (t) { t.arr.splice(t.i, 1); saveMonth(t.k); } render(); toast('Revenu supprimé.'); }, true); break;
     case 'inc-src': f.src = el.dataset.s; renderSheet(); break;
@@ -1321,6 +1362,11 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('change', ev => {
   const el = ev.target;
+  if ((el.id === 'exp-day' || el.id === 'edit-day') && S.ui.form) {
+    if (el.value && el.value <= today()) { S.ui.form.day = el.value; S.ui.form.otherDay = true; }
+    else toast('Choisis une date passée ou aujourd’hui.');
+    renderSheet(); return;
+  }
   if (el.dataset && el.dataset.act === 'ob-paid') { S.ui.ob.charges[Number(el.dataset.i)].paid = el.checked; }
   if (el.dataset && el.dataset.act === 'import-file' && el.files && el.files[0]) {
     const r = new FileReader(); r.onload = () => { document.getElementById('importbox').value = r.result; }; r.readAsText(el.files[0]);

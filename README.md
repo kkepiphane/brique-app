@@ -37,6 +37,7 @@ Les revenus proposés sont adaptés (*Parents, famille · Bourse · Petit job ·
 
 ### Autres fonctions
 
+- Dépenses à n'importe quelle date passée (Hier, Avant-hier ou calendrier), saisie en série pour un même jour, date modifiable après coup
 - Catégories de dépenses personnalisées (bouton « + Nouvelle », ou **Profil › Mes catégories**)
 - Proposition d'installation sur le téléphone (bandeau « Installe Brique »)
 - Rêve à financer, rituel du soir, sauvegarde par export / import
@@ -58,6 +59,6 @@ Les revenus proposés sont adaptés (*Parents, famille · Bourse · Petit job ·
 ## Mettre à jour
 
 Modifie les fichiers, puis `git commit` et `git push` : GitHub Pages republie en une minute.
-Si tu modifies `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v5` → `brique-v6`) pour que les téléphones prennent la nouvelle version.
+Si tu modifies `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v6` → `brique-v7`) pour que les téléphones prennent la nouvelle version.
 
 Guide détaillé : [LISEZMOI.md](LISEZMOI.md)

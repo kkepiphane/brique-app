@@ -39,6 +39,17 @@ L'app te demande si tu paies un loyer :
 - **Oui** : ajoute son montant, il sera mis de côté chaque mois avant de calculer ton budget du jour ;
 - **Non, je suis logé(e)** (famille, foyer, chez un proche) : pas de loyer, tu ajoutes seulement tes autres charges si tu en as (scolarité, forfait internet, tontine…).
 
+## Ajouter une dépense d'un autre jour
+
+Tu as oublié de noter des dépenses ? Quand tu ajoutes une dépense, choisis **Quand ?** :
+- **Aujourd'hui**, **Hier** ou **Avant-hier** en un tap ;
+- **Autre jour** : un calendrier s'ouvre, choisis n'importe quelle date passée (le 3, le 4, le 12…).
+
+Pour noter plusieurs dépenses du même jour, touche **Enregistrer et en ajouter une autre ce jour-là** : la date reste choisie.
+Tu peux aussi corriger la date d'une dépense déjà notée : touche-la dans **Bilan**, puis change la date.
+
+Une dépense d'avant ton inscription compte dans ton bilan, mais ne baisse pas ton argent disponible : le montant que tu as donné au départ en tenait déjà compte.
+
 ## Tes catégories
 
 Tu peux créer tes propres catégories de dépenses : touche **+ Nouvelle** quand tu ajoutes une dépense, ou va dans **Profil › Mes catégories**. Si tu en retires une, les dépenses déjà notées gardent leur nom.
@@ -83,4 +94,4 @@ Sans serveur, une app web ne peut pas programmer une notification toute seule. D
 
 ## Mettre à jour l'app
 
-Remplace `index.html` dans ton dépôt. Si tu modifies aussi `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v5` → `brique-v6`) pour que les téléphones prennent la nouvelle version.
+Remplace `index.html` dans ton dépôt. Si tu modifies aussi `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v6` → `brique-v7`) pour que les téléphones prennent la nouvelle version.
