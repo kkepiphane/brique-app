@@ -27,7 +27,7 @@ Ce guide est aussi dans l'app : **Profil › Comment marche l'app ?**
 | **Chantier** | Ton rêve (moto, terrain, ordinateur…), dessiné comme un mur à construire. |
 | **Brique** | Une unité d'épargne, pour voir ton rêve grandir. Avec 1 brique = 200 F, mettre 1 000 F de côté = 5 briques. **C'est seulement une image** : ça ne change pas ton argent. La valeur se règle dans Profil (100, 200, 500 ou 1 000 F). |
 | **Ce que j'ai en ce moment** (Profil › Mon argent) | L'argent que l'app pense que tu as **en espèces + mobile money**, d'après ce que tu as noté : argent du départ + argent reçu − dépenses − argent mis de côté. **Ce n'est pas ton salaire.** Si ça ne correspond pas à la réalité (dépense oubliée…), touche **Corriger** et tape le vrai montant. Le dimanche soir, l'app te propose de vérifier. Le lien **C'est quoi ?** le rappelle dans l'app. |
-| **Charges fixes** | Ce que tu paies chaque mois quoi qu'il arrive (loyer, scolarité, tontine…). Elles sont mises de côté avant le budget du jour. Quand tu les paies, ajoute une dépense et choisis *Charge fixe*. |
+| **Charges fixes** | Ce que tu paies chaque mois quoi qu'il arrive (loyer, scolarité, tontine…). Voir « Les charges fixes » plus bas. |
 
 ### Où déclarer son salaire ? Et un extra ?
 
@@ -38,6 +38,15 @@ Exemple : tu gagnes **100 000 F par mois**, payés le 28.
 - **Un extra dans le mois** (par exemple un business qui t'a rapporté 20 000 F) : touche aussi **Argent reçu**, mais choisis **Business** (ou Freelance, Cadeau…). Les 20 000 F s'ajoutent à ton argent et sont répartis sur les jours qui restent jusqu'à ta paie : ton budget du jour augmente.
 
 « Ce que j'ai en ce moment » (dans Profil) n'est donc **pas ton salaire** : c'est ce qu'il te reste après tout ce que tu as reçu et dépensé.
+
+### Les charges fixes (loyer, tontine, scolarité…)
+
+- **Prélèvement automatique** : quand tu notes ton salaire avec *Argent reçu › Salaire*, tes charges fixes sont **retirées tout de suite** de ton argent. Exemple : 100 000 F de salaire, loyer 40 000 F et tontine 10 000 F, il te reste 50 000 F (en plus de ce que tu avais déjà).
+- **Payer à la main** : tant qu'une charge n'est pas payée, l'accueil affiche « Charges à payer ». Touche-le, puis **Payer**.
+- **Tu l'avais déjà notée comme une dépense normale ?** Touche « Déjà notée comme dépense ? » : elle est marquée payée **sans retirer l'argent une deuxième fois**. Et si tu notes une dépense du même montant qu'une charge, l'app te demande si c'est elle.
+- Tout se règle dans **Profil › Charges fixes › Gérer** (cocher ou décocher le prélèvement automatique pour chaque charge).
+
+Tant qu'une charge n'est pas payée, son montant est **réservé** : il ne compte pas dans ton budget du jour, mais il est encore dans « Ce que j'ai en ce moment ».
 
 ### Le bilan : où part ton argent
 
@@ -139,4 +148,4 @@ Sans serveur, une app web ne peut pas programmer une notification toute seule. D
 
 ## Mettre à jour l'app
 
-Remplace `index.html` dans ton dépôt. Si tu modifies aussi `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v8` → `brique-v9`) pour que les téléphones prennent la nouvelle version.
+Remplace `index.html` dans ton dépôt. Si tu modifies aussi `sw.js` ou les icônes, augmente le numéro du cache dans `sw.js` (par exemple `brique-v9` → `brique-v10`) pour que les téléphones prennent la nouvelle version.

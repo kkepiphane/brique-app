@@ -378,7 +378,11 @@ function chargePaid(c) {
   if (S.profile.chargesPaidInit && S.profile.chargesPaidInit[c.id] && S.profile.chargesPaidInit[c.id] >= start) return true;
   return all('expenses').some(e => e.charge === c.id && e.day >= start);
 }
-function cRest() { return sum((S.profile.charges || []).filter(c => !chargePaid(c)), c => c.amount); }
+function cRest() { return sum(unpaidCharges(), c => c.amount); }
+const unpaidCharges = () => (S.profile.charges || []).filter(c => !chargePaid(c));
+function payCharge(c) { addExpense({ a: c.amount, c: 'maison', charge: c.id, src: 'charge', day: today() }); }
+/* Charges « automatiques » : prélevées dès que le salaire (ou la rentrée principale) est noté. */
+function autoPayCharges() { const list = unpaidCharges().filter(c => c.auto); list.forEach(payCharge); return list; }
 function goal() { return S.profile.goal && !S.profile.goal.done ? S.profile.goal : null; }
 function eRest(excludeEveningOf) {
   const g = goal(); if (!g || !g.per) return 0;
@@ -495,6 +499,7 @@ function addExpense({ a, c, note, charge, src, ms, day }) {
   if (day !== t0) e.late = true;
   month(k).expenses.push(e);
   saveMonth(k);
+  return e;
 }
 /* Choix de la date d'une dépense : aujourd'hui, hier, avant-hier ou n'importe quel jour passé. */
 function dayPicker(f, id) {
@@ -647,6 +652,7 @@ function viewHome() {
     </div>
     ${incomeOverdue() ? `<button class="banner soft" data-act="open-income">${I.coin}<span class="grow"><b>${freqOf(S.profile) === 'jour' ? 'Tu as reçu ton argent du jour ?' : S.profile.mode === 'salaire' || S.profile.mode === 'mixte' ? 'Tu as reçu ton salaire ?' : 'Ta rentrée d’argent est arrivée ?'}</b><br><span class="small muted">Note-la pour recalculer ton budget.</span></span></button>` : ''}
     ${!p.guideSeen ? `<div class="banner soft" style="align-items:center"><button class="grow" data-act="open-guide" style="background:none;border:none;text-align:left;padding:0;display:flex;gap:12px;align-items:center">${I.bulb}<span><b>Comment marche Brique ?</b><br><span class="small muted">Tout comprendre en 1 minute.</span></span></button><button class="link" data-act="hide-guide" aria-label="Masquer">×</button></div>` : ''}
+    ${unpaidCharges().length ? `<button class="banner soft" data-act="open-charges"><span class="tile" style="width:36px;height:36px;background:#fff">${I.coin}</span><span class="grow"><b>Charges à payer : ${F(cRest())}</b><br><span class="small muted">${esc(unpaidCharges().map(c => c.name).join(', '))} · touche pour payer</span></span></button>` : ''}
     <button class="hero" data-act="explain" aria-label="Voir comment le budget du jour est calculé">
       <span class="hero-bricks" aria-hidden="true">${'<span></span>'.repeat(8)}</span>
       <span style="font-size:15px;font-weight:500">${heroTop}</span>
@@ -867,9 +873,9 @@ function viewProfile() {
       <div class="between"><span class="col" style="gap:2px"><span class="xs muted" style="font-weight:600">Prochaine rentrée prévue</span><b>${p.nextIncome ? esc(longDate(p.nextIncome)) : 'Je ne sais pas (30 jours par défaut)'}</b></span><button class="link" data-act="edit-next">Modifier</button></div>
     </section>
     <section class="card col" style="gap:8px">
-      <div class="between"><h2 class="h2" style="font-size:17px">Charges fixes</h2><button class="link" data-act="add-charge">${I.plus('currentColor', 16)} Ajouter</button></div>
+      <div class="between"><h2 class="h2" style="font-size:17px">Charges fixes</h2><span class="row" style="gap:14px">${(p.charges || []).length ? '<button class="link" data-act="open-charges">Gérer</button>' : ''}<button class="link" data-act="add-charge">${I.plus('currentColor', 16)} Ajouter</button></span></div>
       <p class="xs muted" style="margin:0">${p.mode === 'lyceen' ? 'Cantine, cotisation…' : isStudent(p.mode) ? 'Scolarité, forfait…' : p.housing === 'loge' ? 'Scolarité, tontine…' : 'Loyer, scolarité, tontine…'} payés chaque mois.</p>
-      ${(p.charges || []).length ? p.charges.map(c => `<div class="between" style="padding:6px 0"><span class="col" style="gap:1px"><span style="font-weight:600">${esc(c.name)}</span><span class="xs muted">${F(c.amount)} · ${chargePaid(c) ? 'payée pour cette période' : 'à payer'}</span></span><button class="link" data-act="del-charge" data-id="${c.id}" aria-label="Supprimer ${esc(c.name)}">Retirer</button></div>`).join('') : '<p class="small muted" style="margin:4px 0">Aucune charge fixe.</p>'}
+      ${(p.charges || []).length ? p.charges.map(c => `<div class="between" style="padding:6px 0"><span class="col" style="gap:1px"><span style="font-weight:600">${esc(c.name)}</span><span class="xs muted">${F(c.amount)} · ${chargePaid(c) ? 'payée ✓' : 'à payer'}${c.auto ? ' · auto' : ''}</span></span><span class="row" style="gap:14px">${chargePaid(c) ? '' : `<button class="link" data-act="pay-charge" data-id="${c.id}">Payer</button>`}<button class="link" data-act="del-charge" data-id="${c.id}" aria-label="Supprimer ${esc(c.name)}" style="color:var(--muted)">Retirer</button></span></div>`).join('') : '<p class="small muted" style="margin:4px 0">Aucune charge fixe.</p>'}
     </section>
     <section class="card col" style="gap:8px">
       <div class="between"><h2 class="h2" style="font-size:17px">Mes catégories</h2><button class="link" data-act="new-cat">${I.plus('currentColor', 16)} Ajouter</button></div>
@@ -939,6 +945,14 @@ function sheetIncome() {
         <span style="width:92px;height:92px;border-radius:30px;background:var(--brick);display:flex;align-items:center;justify-content:center">${I.check}</span>
         <span class="display" style="font-size:30px;font-weight:800">+${F(f.saved)} notés</span>
         <span style="color:#4A433C;max-width:300px;line-height:1.45">Ton budget du jour passe à <b style="color:var(--brick)">${F(budgetCalc().b)}</b>.</span>
+        ${(() => {
+          const auto = (p.charges || []).filter(c => (f.auto || []).includes(c.id)); const due = unpaidCharges();
+          if (!auto.length && !due.length) return '';
+          return `<div class="card col" style="gap:8px;width:100%;text-align:left"><b>Charges fixes</b>
+            ${auto.map(c => `<div class="between small"><span>${esc(c.name)}</span><span class="muted">${F(c.amount)} · prélevée ✓</span></div>`).join('')}
+            ${due.map(c => `<div class="between small"><span>${esc(c.name)} · ${F(c.amount)}</span><button class="link" data-act="pay-charge" data-id="${c.id}">Payer</button></div>`).join('')}
+          </div>`;
+        })()}
         ${g && e > 0 ? `<div class="card col" style="gap:10px;width:100%;text-align:left"><b>Paie ton rêve en premier</b><span class="small muted">Tu avais prévu ${F(g.per)} pour « ${esc(g.name)} » sur cette période. Il reste ${F(e)} à poser.</span>
           <button class="btn btn-brick" data-act="income-deposit" data-a="${e}">Poser ${F(e)} maintenant</button></div>` : ''}
         <button class="btn btn-dark btn-block" data-act="close-sheet">Terminé</button>
@@ -1090,8 +1104,23 @@ function sheetGuide() {
     ${part(5, 'Ton chantier et les briques', `Ton rêve (moto, terrain, ordinateur…) est un mur à construire. L’argent mis de côté devient des briques : 1 brique = ${F(v)}, donc ${F(v * 5)} = 5 briques. C’est juste une image pour voir ton épargne grandir. Tu peux aussi <b>Poser des briques</b> toi-même à tout moment.`)}
     ${part(6, 'Le bilan', 'Onglet <b>Bilan</b> : où part ton argent, sur un mois, 30 jours, 2 ou 3 mois. L’app te dit quelle catégorie t’a coûté le plus, ce que tu achètes le plus souvent, et si tu dépenses plus ou moins qu’avant. Touche une catégorie pour voir son détail.')}
     ${part(7, 'Mon argent', 'Dans <b>Profil</b>, « Ce que j’ai en ce moment » est l’argent que l’app pense que tu as (espèces + mobile money), d’après ce que tu as noté. Ce n’est pas ton salaire. Si ça ne correspond pas à la réalité, touche <b>Corriger</b> et tape le vrai montant.')}
-    ${part(8, 'Charges fixes', 'Ce que tu paies chaque mois quoi qu’il arrive : loyer, scolarité, tontine… L’app les met de côté avant de calculer ton budget du jour. Quand tu les paies, ajoute une dépense et choisis <b>Charge fixe</b>.')}
+    ${part(8, 'Charges fixes', 'Ce que tu paies chaque mois quoi qu’il arrive : loyer, scolarité, tontine… Elles sont <b>prélevées automatiquement</b> quand tu notes ton salaire (ou ton argent du mois). Sinon, touche <b>Payer</b> sur l’accueil ou dans Profil › Charges fixes › Gérer.')}
     <button class="btn btn-dark btn-block" data-act="close-sheet">J’ai compris</button>
+  </div>`;
+}
+function sheetCharges() {
+  const p = S.profile; const list = p.charges || [];
+  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Charges fixes">
+    <div class="between"><button class="iconbtn" data-act="close-sheet" aria-label="Fermer">${I.close}</button><span class="small muted" style="font-weight:600">Charges fixes</span></div>
+    <h2 class="h1" style="margin:0">Mes charges fixes</h2>
+    <p class="small muted" style="margin:0">Touche « Payer » quand tu as payé : le montant est retiré de ton argent.</p>
+    ${list.map(c => { const paid = chargePaid(c); return `<section class="card col" style="gap:8px">
+      <div class="between"><span class="col" style="gap:1px"><b>${esc(c.name)}</b><span class="xs muted">${F(c.amount)} par mois</span></span>
+      ${paid ? '<span class="small" style="color:#245A33;font-weight:700">Payée ✓</span>' : `<button class="btn btn-brick" style="min-height:40px;padding:0 16px" data-act="pay-charge" data-id="${c.id}">Payer</button>`}</div>
+      ${paid ? '' : `<button class="link xs" style="align-self:flex-start" data-act="mark-charge-paid" data-id="${c.id}">Déjà notée comme dépense ? Marquer payée sans rien retirer</button>`}
+      <label class="row xs muted" style="gap:8px;min-height:32px"><input type="checkbox" data-act="charge-auto" data-id="${c.id}" ${c.auto ? 'checked' : ''}> ${isStudent(p.mode) || p.mode === 'irregulier' ? 'Prélever dès que je note mon argent du mois' : 'Prélever automatiquement à chaque salaire'}</label>
+    </section>`; }).join('')}
+    <button class="btn btn-ghost btn-block" data-act="add-charge">${I.plus('currentColor', 18)} Ajouter une charge</button>
   </div>`;
 }
 function sheetBackup(kind) {
@@ -1114,7 +1143,7 @@ function sheetSimpleForm() {
     name: { title: 'Ton prénom', body: `<div class="field"><label for="sf">Prénom</label><input class="input" id="sf" required maxlength="30" value="${esc(S.profile.name)}"></div>` },
     next: { title: 'Prochaine rentrée', body: `<div class="field"><label for="sf">Date de ta prochaine rentrée d’argent</label><input class="input" type="date" id="sf" value="${esc(S.profile.nextIncome || '')}"><span class="xs muted">Laisse vide si tu ne sais pas : l’app comptera 30 jours, par prudence.</span></div>` },
     brick: { title: 'Valeur d’une brique', body: `<p class="small muted" style="margin:0;line-height:1.5">Ça change seulement le dessin du mur, pas ton argent.</p><div class="chips">${[100, 200, 500, 1000].map(v => `<button type="button" class="pill" data-act="brick-val" data-v="${v}" aria-pressed="${(S.profile.brickValue || 200) === v}">${F(v)}</button>`).join('')}</div>` },
-    charge: { title: 'Nouvelle charge fixe', body: `<div class="field"><label for="cf-name">Nom</label><input class="input" id="cf-name" required maxlength="30" placeholder="Loyer, tontine, scolarité…"></div><div class="field"><label for="cf-amount">Montant par mois (F)</label><input class="input" id="cf-amount" required inputmode="numeric" pattern="[0-9 ]*" placeholder="40000"></div><label class="row small" style="gap:8px;min-height:44px"><input type="checkbox" id="cf-paid"> Déjà payée pour cette période</label>` },
+    charge: { title: 'Nouvelle charge fixe', body: `<div class="field"><label for="cf-name">Nom</label><input class="input" id="cf-name" required maxlength="30" placeholder="Loyer, tontine, scolarité…"></div><div class="field"><label for="cf-amount">Montant par mois (F)</label><input class="input" id="cf-amount" required inputmode="numeric" pattern="[0-9 ]*" placeholder="40000"></div><label class="row small" style="gap:8px;min-height:44px"><input type="checkbox" id="cf-paid"> Déjà payée pour cette période</label><label class="row small" style="gap:8px;min-height:44px"><input type="checkbox" id="cf-auto" checked> Prélever automatiquement quand je note mon salaire / mon argent du mois</label>` },
     mode: { title: 'D’où vient ton argent ?', body: modeOptions(f.mode || S.profile.mode) + payDayField('sf-pay', f) }
   };
   const fm = forms[f.which];
@@ -1237,7 +1266,7 @@ function viewOnboarding() {
 }
 function finishOnboarding(goalData) {
   const f = S.ui.ob; const d = today();
-  const charges = f.charges.map(c => ({ id: uid(), name: c.name, amount: c.amount, paid: c.paid }));
+  const charges = f.charges.map(c => ({ id: uid(), name: c.name, amount: c.amount, paid: c.paid, auto: true }));
   const paidInit = {}; charges.forEach(c => { if (c.paid) paidInit[c.id] = d; delete c.paid; });
   S.profile = {
     v: 1, name: f.name, mode: f.mode, payDay: f.payDay || null, freq: f.freq || null, payWeekday: f.payWeekday != null ? f.payWeekday : null, housing: f.housing || null,
@@ -1267,7 +1296,7 @@ function renderSheet() {
   document.body.style.overflow = 'hidden';
   const map = {
     expense: sheetExpense, income: sheetIncome, ritual: sheetRitual, 'edit-exp': sheetEditExpense,
-    goal: sheetGoalForm, explain: sheetExplain, simple: sheetSimpleForm, 'cat-detail': sheetCatDetail, guide: sheetGuide,
+    goal: sheetGoalForm, explain: sheetExplain, simple: sheetSimpleForm, charges: sheetCharges, 'cat-detail': sheetCatDetail, guide: sheetGuide,
     deposit: () => sheetAmount('deposit'), withdraw: () => sheetAmount('withdraw'), adjust: () => sheetAmount('adjust'),
     export: () => sheetBackup('export'), import: () => sheetBackup('import')
   };
@@ -1368,7 +1397,12 @@ document.addEventListener('click', ev => {
     }
     case 'save-expense': {
       const a = num(f.amount); if (!a || !(f.c || f.charge)) break;
-      addExpense({ a, c: f.c || 'autre', note: f.note, charge: f.charge, src: f.src, ms: Date.now() - (f.start || Date.now()), day: f.day });
+      const added = addExpense({ a, c: f.c || 'autre', note: f.note, charge: f.charge, src: f.src, ms: Date.now() - (f.start || Date.now()), day: f.day });
+      const same = !f.charge && unpaidCharges().find(c => c.amount === a);
+      if (same) setTimeout(() => confirmBox(`C’était ton « ${same.name} » (charge fixe) ?`, 'Oui', () => {
+        const t = findTx('expenses', added.id);
+        if (t) { t.x.charge = same.id; t.x.c = 'maison'; saveMonth(t.k); render(); toast(`${same.name} marqué payé.`); }
+      }), 300);
       if (f.day && f.day !== today()) { const back = f.fromRitual; if (back) { S.ui.sheet = 'ritual'; S.ui.form = {}; document.getElementById('sheet').dataset.kind = ''; render(); } else closeSheet(); toast(`Dépense du ${shortDate(f.day)} notée.`); break; }
       const back = S.ui.sheet === 'expense' && f.fromRitual;
       const left = budgetToday() - spentOn(today());
@@ -1408,7 +1442,8 @@ document.addEventListener('click', ev => {
       const a = num(f.amount); if (!a || !f.src) break;
       const nx = document.getElementById('nextinc');
       addIncome({ a, src: f.src, next: nx ? (nx.value || null) : undefined });
-      S.ui.form = { done: true, saved: a }; renderSheet(); render(); break;
+      const auto = mainSrcs(S.profile.mode).includes(f.src) ? autoPayCharges() : [];
+      S.ui.form = { done: true, saved: a, auto: auto.map(c => c.id) }; renderSheet(); render(); break;
     }
     case 'income-deposit': { deposit(Number(el.dataset.a), 'income'); closeSheet(); toast('Bravo : ton rêve est payé en premier.'); break; }
     case 'save-amount': {
@@ -1432,12 +1467,23 @@ document.addEventListener('click', ev => {
       if (act === 'pick-freq') o.freq = el.dataset.v; else o.payWeekday = Number(el.dataset.v);
       if (S.profile) renderSheet(); else render(); break;
     }
-    case 'add-charge': openSheet('simple', { which: 'charge' }); break;
+    case 'add-charge': openSheet('simple', { which: 'charge', back: S.ui.sheet === 'charges' }); break;
     case 'brick-val': S.profile.brickValue = Number(el.dataset.v); saveProfile(); closeSheet(); toast('Valeur de la brique mise à jour.'); break;
     case 'pick-mode':
       if (!S.profile) { S.ui.ob.mode = el.dataset.m; render(); }
       else { f.mode = el.dataset.m; renderSheet(); }
       break;
+    case 'open-charges': openSheet('charges'); break;
+    case 'pay-charge': {
+      const c = (S.profile.charges || []).find(x => x.id === el.dataset.id); if (!c || chargePaid(c)) break;
+      payCharge(c); toast(`${c.name} payé : ${F(c.amount)} retirés de ton argent.`);
+      if (S.ui.sheet) renderSheet(); render(); break;
+    }
+    case 'mark-charge-paid': {
+      /* La personne a déjà noté ce paiement comme une dépense normale : on ne retire rien une 2e fois. */
+      const p = S.profile; (p.chargesPaidInit = p.chargesPaidInit || {})[el.dataset.id] = today(); saveProfile();
+      toast('Marquée payée.'); if (S.ui.sheet) renderSheet(); render(); break;
+    }
     case 'del-charge': confirmBox('Retirer cette charge fixe ?', 'Retirer', () => { S.profile.charges = S.profile.charges.filter(c => c.id !== el.dataset.id); saveProfile(); render(); }); break;
     case 'export': openSheet('export', { json: JSON.stringify({ app: 'brique', v: 1, exported: new Date().toISOString(), profile: S.profile, months: S.months }) }); break;
     case 'import': openSheet('import', {}); break;
@@ -1487,6 +1533,7 @@ document.addEventListener('change', ev => {
     else toast('Choisis une date passée ou aujourd’hui.');
     renderSheet(); return;
   }
+  if (el.dataset && el.dataset.act === 'charge-auto') { const c = (S.profile.charges || []).find(x => x.id === el.dataset.id); if (c) { c.auto = el.checked; saveProfile(); render(); } return; }
   if (el.dataset && el.dataset.act === 'ob-paid') { S.ui.ob.charges[Number(el.dataset.i)].paid = el.checked; }
   if (el.dataset && el.dataset.act === 'import-file' && el.files && el.files[0]) {
     const r = new FileReader(); r.onload = () => { document.getElementById('importbox').value = r.result; }; r.readAsText(el.files[0]);
@@ -1536,7 +1583,7 @@ document.addEventListener('submit', ev => {
     if (w === 'next') { const d = v('sf'); p.nextIncome = d || null; }
     if (w === 'charge') {
       const name = v('cf-name').trim(), amount = num(v('cf-amount')); if (!name || !amount) return;
-      const c = { id: uid(), name, amount }; (p.charges = p.charges || []).push(c);
+      const c = { id: uid(), name, amount, auto: document.getElementById('cf-auto').checked }; (p.charges = p.charges || []).push(c);
       if (document.getElementById('cf-paid').checked) { (p.chargesPaidInit = p.chargesPaidInit || {})[c.id] = today(); }
     }
     if (w === 'mode') {
@@ -1545,7 +1592,9 @@ document.addEventListener('submit', ev => {
       p.mode = S.ui.form.mode; Object.assign(p, sc);
       const nx = nextIncomeDate(p, today()); if (nx) p.nextIncome = nx;
     }
-    saveProfile(); closeSheet(); toast('Enregistré.');
+    const back = S.ui.form.back; saveProfile();
+    if (back) openSheet('charges'); else closeSheet();
+    toast('Enregistré.');
   }
 });
 /* La sélection du mode dans l'onboarding avec jour de paie : on garde la saisie */
